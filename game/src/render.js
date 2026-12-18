@@ -1,13 +1,13 @@
 // DOM rendering: heroes, hands, boards, energy, overlays.
 // Cards are real DOM so values stay crisp and readable at thumbnail size.
 import { SUITS, KEYWORDS } from './cards.js';
-import { canPlay, legalTargets, canAttackFace, resonanceApplies } from './state.js';
+import { canPlay, legalTargets, canAttackFace, resonanceApplies, STAGES } from './state.js';
 
 const $ = (id) => document.getElementById(id);
 
 const SHORT_TEXT = {
   Rush: 'Attacks at once', Guard: 'Attack this first', Drain: 'Heals your hero',
-  Spark: '⚡1 to enemy hero', Ward: 'Blocks first hit',
+  Spark: '⚡1 to enemy hero', Ward: 'Blocks first hit', Pierce: 'Excess hits hero',
 };
 function keywordText(card) {
   if (card.keywords.length === 0) return 'A steady blade.';
@@ -42,6 +42,7 @@ function heroEl(side, targetable) {
     <div class="hero-face">${side.face}</div>
     <div class="hero-name">${side.name}</div>
     <div class="hero-title">${side.title}</div>
+    <div class="hp-bar"><div class="hp-fill" style="width:${Math.max(0, Math.min(100, side.life / side.maxLife * 100))}%"></div></div>
     <div class="life-badge" title="Life">♥${side.life}</div>`;
   return el;
 }
@@ -50,7 +51,7 @@ export function render(state, handlers) {
   const banner = $('turn-banner');
   banner.textContent = state.phase === 'over'
     ? (state.winner === 'player' ? 'Victory' : 'Defeat')
-    : state.active === 'player' ? `Your turn · Round ${state.turn}` : `Vex is thinking · Round ${state.turn}`;
+    : state.active === 'player' ? `Duel ${state.stage + 1}/3 · Your turn · Round ${state.turn}` : `Duel ${state.stage + 1}/3 · ${state.enemy.name} acts · Round ${state.turn}`;
   banner.classList.toggle('enemy', state.active === 'enemy' && state.phase === 'play');
   $('intent').textContent = state.phase === 'play' && state.active === 'player' ? state.intent : '';
 
@@ -112,7 +113,7 @@ export function render(state, handlers) {
   $('deck-count').textContent = `Deck ${state.player.deck.length} · Hand ${state.player.hand.length}`;
   const endBtn = $('btn-end');
   endBtn.disabled = !(state.phase === 'play' && state.active === 'player');
-  endBtn.textContent = state.active === 'player' ? 'End Turn ⏎' : 'Vex acts…';
+  endBtn.textContent = state.active === 'player' ? 'End Turn ⏎' : `${state.enemy.name} acts…`;
   $('log').innerHTML = state.log.map((l) => `<div>${l}</div>`).join('');
 }
 
@@ -135,24 +136,43 @@ export function showTitle(onPlay) {
     <div class="game-logo">EMBERFALL</div>
     <div class="game-sub">✦ Duels ✦</div>
     <div class="suit-legend">${legend}</div>
-    <p class="howto">A duel of wits against <b>Vex, the Ashen Duelist</b>. Spend energy to summon
-    creatures, chain the same suit for <b>Resonance +1/+1</b>, hide behind <b>Guard</b>,
-    and read Vex's declared intent before it strikes. First hero to fall loses.</p>
+    <p class="howto">Climb a <b>three-duel ladder</b>: Vex, Morvain, then the Ember Tyrant.
+    Spend energy to summon creatures, chain the same suit for <b>Resonance +1/+1</b>,
+    hide behind <b>Guard</b>, pierce through with <b>Pierce</b>, and read each rival's
+    declared intent before it strikes. Win a duel, <b>draft a card</b> into your deck, climb on.</p>
     <button class="big-btn" id="btn-play">▶ &nbsp;DUEL</button>
     <p class="howto" style="margin-top:18px;font-size:13px">Click a glowing card to play it ·
     click a ready creature, then its target · Enter ends your turn</p>`;
   $('btn-play').onclick = onPlay;
 }
 
+export function showDraft(state, choices, onPick) {
+  const overlay = $('overlay');
+  overlay.classList.remove('hidden');
+  $('overlay-card').innerHTML = `
+    <div class="result-title win" style="font-size:54px">🏆 DUEL ${state.stage + 1} WON</div>
+    <p class="result-line">${state.enemy.name} falls. Draft one card into your deck for
+    <b>${STAGES[state.stage + 1].name}</b>, ${STAGES[state.stage + 1].title} (♥${STAGES[state.stage + 1].life}).</p>
+    <div class="draft-row" id="draft-row"></div>`;
+  const row = $('draft-row');
+  for (const card of choices) {
+    const el = cardEl(card, { cls: 'draft-card playable' });
+    el.onclick = () => onPick(card);
+    row.appendChild(el);
+  }
+}
+
 export function showResult(state, onAgain) {
   const overlay = $('overlay');
   overlay.classList.remove('hidden');
   const won = state.winner === 'player';
+  const champion = won && state.stage >= STAGES.length - 1;
   $('overlay-card').innerHTML = `
-    <div class="result-title ${won ? 'win' : 'loss'}">${won ? '🏆 VICTORY' : '💀 DEFEAT'}</div>
-    <p class="result-line">${won
-      ? 'Vex bows over the ashes. The ember crown is yours — this time.'
-      : 'The ashes settle over your banner. Shuffle up and take revenge.'}</p>
+    <div class="result-title ${won ? 'win' : 'loss'}">${champion ? '👑 CHAMPION' : won ? '🏆 VICTORY' : '💀 DEFEAT'}</div>
+    <p class="result-line">${champion
+      ? 'The Ember Tyrant kneels. All three duels are yours — the ember crown is claimed.'
+      : won ? `${state.enemy.name} bows over the ashes.`
+      : `${state.enemy.name} stands over your banner. Shuffle up and take revenge.`}</p>
     <div class="result-stats">
       <div><b>${state.turn}</b><span>Rounds</span></div>
       <div><b>${state.stats.played}</b><span>Cards played</span></div>

@@ -5,16 +5,23 @@ import { buildDeck, seededRng } from './cards.js';
 export const BOARD_MAX = 5;
 export const HAND_MAX = 8;
 
-function makeSide(name, title, face, deck) {
-  return { name, title, face, life: 24, maxLife: 24, deck, hand: [], board: [], energy: 0, maxEnergy: 0 };
+function makeSide(name, title, face, deck, life = 24) {
+  return { name, title, face, life, maxLife: life, deck, hand: [], board: [], energy: 0, maxEnergy: 0 };
 }
 
-export function newDuel(seed = Date.now() % 100000) {
+// A three-duel campaign ladder: each rival is tougher, and winning earns a draft pick.
+export const STAGES = [
+  { name: 'Vex', title: 'the Ashen Duelist', face: '😈', life: 24 },
+  { name: 'Morvain', title: 'Witch of the Drowned Court', face: '🧙‍♀️', life: 28 },
+  { name: 'Ember Tyrant', title: 'Keeper of the Last Flame', face: '👹', life: 34 },
+];
+
+export function newDuel(seed = Date.now() % 100000, stage = 0, bonusNames = []) {
   const rng = seededRng(seed);
   const state = {
-    seed, rng, turn: 1, active: 'player', phase: 'title',
-    player: makeSide('You', 'Emberfall Champion', '🧙', buildDeck(rng)),
-    enemy: makeSide('Vex', 'the Ashen Duelist', '😈', buildDeck(rng)),
+    seed, rng, stage, bonusNames, turn: 1, active: 'player', phase: 'title',
+    player: makeSide('You', 'Emberfall Champion', '🧙', buildDeck(rng, bonusNames)),
+    enemy: makeSide(STAGES[stage].name, STAGES[stage].title, STAGES[stage].face, buildDeck(rng), STAGES[stage].life),
     lastSuitPlayed: null, selectedId: null, log: [], stats: { played: 0, kills: 0, damage: 0 },
     intent: '', winner: null,
   };
@@ -118,8 +125,15 @@ export function attack(state, who, attackerId, targetId /* null = enemy hero */)
   } else {
     const defender = foe.board.find((c) => c.id === targetId);
     if (!defender || !legalTargets(state, who).includes(defender)) return null;
+    const hpBefore = defender.hp;
     const dealt = damageCreature(defender, attacker.atk);
     const taken = damageCreature(attacker, defender.atk);
+    if (attacker.keywords.includes('Pierce') && dealt >= hpBefore && attacker.atk > hpBefore) {
+      const excess = attacker.atk - hpBefore;
+      foe.life -= excess;
+      events.push({ type: 'face', who, attacker, amount: excess });
+      pushLog(state, `<b>${attacker.name}</b> pierces through for ${excess} more!`);
+    }
     events.push({ type: 'clash', who, attacker, defender, dealt, taken });
     pushLog(state, `<b>${attacker.name}</b> clashes with <b>${defender.name}</b> (${dealt} dealt, ${taken} taken).`);
   }
@@ -165,12 +179,12 @@ export function describeIntent(state) {
   const foe = state.enemy;
   const ready = foe.board.filter((c) => !c.sick && !c.exhausted);
   const faceDamage = ready.reduce((sum, c) => sum + c.atk, 0);
-  if (faceDamage >= state.player.life && canAttackFace(state, 'enemy')) return '⚠ Vex intends: LETHAL — every creature goes for your hero!';
-  if (state.player.board.some((c) => c.keywords.includes('Guard'))) return 'Vex intends: break through your Guard line.';
+  if (faceDamage >= state.player.life && canAttackFace(state, 'enemy')) return `⚠ ${foe.name} intends: LETHAL — every creature goes for your hero!`;
+  if (state.player.board.some((c) => c.keywords.includes('Guard'))) return `${foe.name} intends: break through your Guard line.`;
   const weakest = [...state.player.board].sort((a, b) => a.hp - b.hp)[0];
-  if (weakest && ready.some((c) => c.atk >= weakest.hp)) return `Vex intends: hunt your ${weakest.name}.`;
-  if (foe.hand.some((c) => c.cost <= foe.energy)) return 'Vex intends: summon reinforcements, then strike.';
-  return 'Vex intends: strike your hero directly.';
+  if (weakest && ready.some((c) => c.atk >= weakest.hp)) return `${foe.name} intends: hunt your ${weakest.name}.`;
+  if (foe.hand.some((c) => c.cost <= foe.energy)) return `${foe.name} intends: summon reinforcements, then strike.`;
+  return `${foe.name} intends: strike your hero directly.`;
 }
 
 // One AI action per call so the UI can animate each step. Returns events or null when done.

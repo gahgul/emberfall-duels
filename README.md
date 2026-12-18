@@ -6,10 +6,12 @@
 
 An original browser card battler built for the [make.fun best card game bounty](https://make.fun/c/best-card-game-20261218-0000).
 
-Duel **Vex, the Ashen Duelist**: spend energy to summon creatures from four suits —
+Climb a **three-duel ladder** — Vex the Ashen Duelist, Morvain of the Drowned Court,
+then the Ember Tyrant. Spend energy to summon creatures from four suits —
 Ember ▲, Tide ●, Thorn ◆, Star ★ — chain the same suit for **Resonance +1/+1**,
-hide behind **Guard**, drain life, spark the enemy hero, and read Vex's declared
-intent before it strikes. First hero to fall loses.
+hide behind **Guard**, **Pierce** through blockers, drain life, spark the enemy hero,
+and read each rival's declared intent before it strikes. Win a duel and **draft one of
+three cards** into your deck for the next, harder rival. First hero to fall loses.
 
 ## Play
 
@@ -31,6 +33,6 @@ Or serve `game/` with any static HTTP server and open `game/index.html`.
   `cards.js` pool, `state.js` rules + AI, `render.js` DOM, `fx.js` embers/sound, `main.js` input)
 - `main.ts` — hands the entry in: copies `game/` and `screenshots/` to the output and
   writes `dossier.json` with the vendored make.fun library
-- `screenshots/` — title, table, victory and defeat, rendered from the game's own code
+- `screenshots/` — table, title, draft reward and victory, rendered from the game's own code
 
 MIT licensed.

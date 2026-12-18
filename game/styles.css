@@ -192,3 +192,9 @@ body {
 .result-stats div { background: var(--panel); border: 1px solid rgba(232,182,76,.4); border-radius: 12px; padding: 12px 22px; }
 .result-stats b { display: block; font-size: 28px; color: var(--gold); }
 .result-stats span { font-size: 11px; letter-spacing: .16em; color: var(--dim); text-transform: uppercase; }
+
+.hp-bar { margin-top: 8px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; width: 92px; }
+.hp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg,#ff5a3c,#e8b64c); transition: width .4s ease; }
+.draft-row { display: flex; gap: 26px; justify-content: center; margin-top: 8px; }
+.draft-card { transform: scale(1.28); margin: 22px 10px; cursor: pointer; }
+.draft-card:hover { transform: scale(1.36) translateY(-8px); box-shadow: 0 0 0 3px var(--gold), 0 22px 44px rgba(0,0,0,.6); }

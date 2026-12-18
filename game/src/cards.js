@@ -1,6 +1,6 @@
 // The card pool: four suits told apart by colour and shape, never by text alone.
 // Ember ▲ strikes fast, Tide ● endures and drains, Thorn ◆ guards the line,
-// Star ★ bends the rules. Keywords: Rush, Guard, Drain, Spark, Ward.
+// Star ★ bends the rules. Keywords: Rush, Guard, Drain, Spark, Ward, Pierce.
 export const SUITS = {
   ember: { name: 'Ember', glyph: '▲', color: '#ff5a3c', blurb: 'fast and furious' },
   tide: { name: 'Tide', glyph: '●', color: '#3fa7ff', blurb: 'deep and draining' },
@@ -14,6 +14,7 @@ export const KEYWORDS = {
   Drain: 'Damage it deals heals your hero.',
   Spark: 'On play: deal 1 to the enemy hero.',
   Ward: 'The first damage it takes is negated.',
+  Pierce: 'Excess damage carries through to the enemy hero.',
 };
 
 // [name, suit, cost, attack, health, keywords, art glyph]
@@ -40,6 +41,10 @@ const POOL = [
   ['Nova Dragon', 'star', 8, 8, 8, ['Spark'], '🐉'],
   ['Void Jester', 'star', 4, 5, 3, [], '🃏'],
   ['Dawn Paladin', 'star', 5, 5, 5, ['Drain', 'Ward'], '⚔️'],
+  ['Cinder Lancer', 'ember', 3, 4, 2, ['Pierce'], '🔱'],
+  ['Riptide Duelist', 'tide', 4, 4, 5, ['Pierce', 'Drain'], '🌊'],
+  ['Thornback Charger', 'thorn', 4, 5, 4, ['Pierce'], '🦏'],
+  ['Eclipse Assassin', 'star', 5, 6, 3, ['Pierce', 'Ward'], '🌑'],
 ];
 
 let nextId = 1;
@@ -52,12 +57,13 @@ export function makeCard(template) {
 }
 
 // A 24-card deck: the whole pool plus a second copy of the two cheapest of each suit.
-export function buildDeck(rng) {
+export function buildDeck(rng, bonusNames = []) {
   const templates = [...POOL];
   for (const suit of Object.keys(SUITS)) {
     const cheap = POOL.filter((t) => t[1] === suit).sort((a, b) => a[2] - b[2]);
     templates.push(cheap[0], cheap[1]);
   }
+  for (const name of bonusNames) { const t = POOL.find((x) => x[0] === name); if (t) templates.push(t); }
   const deck = templates.map(makeCard);
   for (let i = deck.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -77,4 +83,15 @@ export function seededRng(seed) {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
+}
+
+// Draft reward: three distinct cards, one per choice, weighted to the strong end.
+export function draftChoices(rng) {
+  const strong = POOL.filter((t) => t[2] >= 3);
+  const picks = [];
+  while (picks.length < 3) {
+    const t = strong[Math.floor(rng() * strong.length)];
+    if (!picks.includes(t)) picks.push(t);
+  }
+  return picks.map(makeCard);
 }

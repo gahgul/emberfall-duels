@@ -1,8 +1,8 @@
 // Emberfall Duels — input, turn flow, AI pacing, and screenshot staging.
 // Click a glowing hand card to play it; click a ready creature, then a target.
 import { newDuel, playCard, attack, endTurn, aiStep, describeIntent } from './state.js';
-import { cardByName } from './cards.js';
-import { render, showTitle, showResult, hideOverlay } from './render.js';
+import { cardByName, draftChoices, seededRng } from './cards.js';
+import { render, showTitle, showResult, showDraft, hideOverlay } from './render.js';
 import { startEmbers, floaterOn, sfx, setSound, isSoundOn } from './fx.js';
 
 const params = new URLSearchParams(location.search);
@@ -77,8 +77,21 @@ function afterAction() {
   render(state, handlers);
   if (state.phase === 'over') {
     setTimeout(() => {
-      showResult(state, restart);
-      (state.winner === 'player' ? sfx.win : sfx.loss)();
+      if (state.winner === 'player' && state.stage < 2) {
+        sfx.win();
+        const choices = draftChoices(seededRng(state.seed + state.stage * 7919));
+        showDraft(state, choices, (card) => {
+          const bonus = [...state.bonusNames, card.name];
+          state = newDuel(Date.now() % 100000, state.stage + 1, bonus);
+          state.phase = 'play';
+          hideOverlay();
+          sfx.turn();
+          render(state, handlers);
+        });
+      } else {
+        showResult(state, restart);
+        (state.winner === 'player' ? sfx.win : sfx.loss)();
+      }
     }, 650);
   }
 }
@@ -135,6 +148,7 @@ addEventListener('keydown', (e) => {
 
 // ---- Screenshot staging (?shot=title|table|win|loss): real states, real renders. ----
 function stageTable() {
+  state = newDuel(seed, 1, ['Eclipse Assassin']);
   state.phase = 'play';
   state.turn = 6;
   state.active = 'player';
@@ -161,7 +175,7 @@ function stageTable() {
   state.selectedId = P.board[0].id;
   state.intent = describeIntent(state);
   state.log = [
-    '<b>Vex</b> plays <b>Magma Golem</b>.',
+    '<b>Morvain</b> plays <b>Magma Golem</b>.',
     '<b>Pyre Knight</b> clashes with <b>Bramble Bear</b> (5 dealt, 3 taken).',
     '<b>You</b> play <b>Ember Hound</b> — Resonance +1/+1!',
   ];
@@ -186,6 +200,11 @@ if (shot === 'table') {
   render(state, handlers);
 } else if (shot === 'win') {
   stageResult(true);
+} else if (shot === 'draft') {
+  stageTable();
+  state.phase = 'over'; state.winner = 'player'; state.enemy.life = 0; state.player.life = 9;
+  render(state, handlers);
+  showDraft(state, ['Eclipse Assassin', 'Phoenix Matriarch', 'Abyss Leviathan'].map(cardByName), () => {});
 } else if (shot === 'loss') {
   stageResult(false);
 } else {
