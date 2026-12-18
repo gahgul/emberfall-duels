@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberfall Duels — a card battler</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="embers"></canvas>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">EMBERFALL <span>DUELS</span></div>
+    <div id="turn-banner">Your turn</div>
+    <div class="top-actions">
+      <button id="btn-sound" class="ghost-btn" title="Toggle sound">Sound on</button>
+      <button id="btn-restart" class="ghost-btn" title="Restart duel">Restart</button>
+    </div>
+  </header>
+
+  <section id="enemy-zone" class="zone">
+    <div class="hero-card" id="enemy-hero"></div>
+    <div class="hand-row enemy-hand" id="enemy-hand"></div>
+    <div class="deck-pile" id="enemy-deck"></div>
+  </section>
+
+  <section id="board">
+    <div class="board-row" id="enemy-board"></div>
+    <div id="midline"><span id="intent"></span></div>
+    <div class="board-row" id="player-board"></div>
+  </section>
+
+  <section id="player-zone" class="zone">
+    <div class="hero-card" id="player-hero"></div>
+    <div class="hand-row" id="player-hand"></div>
+    <div class="controls">
+      <div id="energy-label">ENERGY</div>
+      <div id="energy"></div>
+      <button id="btn-end">End Turn</button>
+      <div id="deck-count"></div>
+    </div>
+  </section>
+
+  <div id="log"></div>
+  <div id="floaters"></div>
+
+  <div id="overlay" class="hidden">
+    <div id="overlay-card"></div>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
